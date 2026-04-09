@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Forest Control Center</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=21">
+</head>
+<body>
+    <!-- Top Stats Bar -->
+    <div class="stats-bar" id="stats-bar">
+        <div class="stat-card" id="stat-active">
+            <div class="stat-value" id="val-active">0</div>
+            <div class="stat-label"><i class="fas fa-user-check"></i> Active</div>
+        </div>
+        <div class="stat-card" id="stat-critical">
+            <div class="stat-value" id="val-critical">0</div>
+            <div class="stat-label"><i class="fas fa-skull-crossbones"></i> Critical</div>
+        </div>
+        <div class="stat-card" id="stat-sos">
+            <div class="stat-value" id="val-sos">0</div>
+            <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> SOS</div>
+        </div>
+        <div class="stat-card" id="stat-alerts">
+            <div class="stat-value" id="val-alerts">0</div>
+            <div class="stat-label"><i class="fas fa-bell"></i> Total Alerts</div>
+        </div>
+        <div class="stat-card" id="stat-visits">
+            <div class="stat-value" id="val-visits">0</div>
+            <div class="stat-label"><i class="fas fa-route"></i> Total Visits</div>
+        </div>
+        <div class="stats-right">
+            <div class="status-badge safe" id="system-status">System Secured</div>
+            <button class="status-badge" id="offline-indicator" style="background: rgba(0, 242, 254, 0.2); color: #00f2fe; border: 1px solid #00f2fe; margin-right: 10px; cursor: pointer;" title="Network Status">
+                <i class="fas fa-wifi"></i> Online
+            </button>
+            <button class="heatmap-toggle" id="heatmap-toggle" title="Toggle Heatmap">
+                <i class="fas fa-fire"></i> Heatmap
+            </button>
+            <button class="demo-btn" id="demo-btn" title="Run Demo for Judges">
+                <i class="fas fa-play"></i> DEMO MODE
+            </button>
+            <a href="/logout" class="logout-top-btn" title="Logout"><i class="fas fa-power-off"></i></a>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Vertical Icon Dock -->
+        <div class="icon-dock">
+            <div class="dock-top">
+                <div class="brand-icon">
+                    <i class="fas fa-tree"></i>
+                </div>
+                <button id="tab-alerts" class="dock-btn active" title="Alerts">
+                    <i class="fas fa-tower-broadcast"></i>
+                    <span class="badge" id="alert-badge">0</span>
+                </button>
+                <button id="tab-logs" class="dock-btn" title="Tourist Logs">
+                    <i class="fas fa-clipboard-list"></i>
+                </button>
+                <button id="tab-ai" class="dock-btn" title="AI Assistant">
+                    <i class="fas fa-robot"></i>
+                    <span class="badge ai-badge" id="ai-badge"></span>
+                </button>
+                <button id="tab-ml" class="dock-btn" title="ML Insights">
+                    <i class="fas fa-brain"></i>
+                    <span class="badge ml-badge" id="ml-badge"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Side Panel -->
+        <div class="side-panel">
+            <div class="panel-header">
+                <h2 id="panel-title">Active Alerts</h2>
+            </div>
+
+            <div id="alerts-panel" class="tab-content active">
+                <div id="alerts-container">
+                    <div class="empty-state">
+                        <i class="fas fa-shield-halved"></i>
+                        <p>No active threats detected</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="logs-panel" class="tab-content">
+                <div id="logs-container"></div>
+            </div>
+
+            <!-- AI Assistant Panel -->
+            <div id="ai-panel" class="tab-content ai-chat-panel">
+                <div class="ai-messages" id="ai-messages">
+                    <div class="ai-bubble bot">
+                        <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+                        <div class="ai-text">👋 Hi! I'm your <b>Smart Forest AI</b>. I have real-time access to all tourist locations, risk scores, and alerts.<br><br>Ask me anything about the forest, or try a quick question below.</div>
+                    </div>
+                </div>
+                <div class="quick-chips" id="quick-chips">
+                    <button class="chip" onclick="sendAIMessage('Situation report')">📊 Situation report</button>
+                    <button class="chip" onclick="sendAIMessage('Who is at risk?')">⚠️ Who's at Risk?</button>
+                    <button class="chip" onclick="sendAIMessage('Any SOS alerts?')">🆘 SOS Status</button>
+                    <button class="chip" onclick="sendAIMessage('Tell me about the zones')">🗺️ Zone Info</button>
+                    <button class="chip" onclick="sendAIMessage('How many tourists are active?')">👥 Active Tourists</button>
+                    <button class="chip" onclick="sendAIMessage('What should I do?')">🎯 Recommend Action</button>
+                </div>
+                <div class="ai-input-row">
+                    <input type="text" id="ai-input" class="ai-input" placeholder="Ask about tourists, risks, zones..." autocomplete="off">
+                    <button class="ai-send-btn" id="ai-send-btn" onclick="sendAIMessageFromInput()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ML Insights Panel -->
+            <div id="ml-panel" class="tab-content ml-insights-panel">
+                <div class="ml-header">
+                    <h2>🧠 Advanced ML Engine</h2>
+                    <p>Real-time predictive analytics and anomaly detection.</p>
+                </div>
+                
+                <div class="ml-section">
+                    <h3>📈 Trajectory Predictions</h3>
+                    <div id="ml-predictions-container" class="insight-list">
+                        <div class="empty-state">No predictions active. Feed data into ML models...</div>
+                    </div>
+                </div>
+
+                <div class="ml-section">
+                    <h3>🔴 Anomaly Detection (Isolation Forest)</h3>
+                    <div id="ml-anomalies-container" class="insight-list">
+                        <div class="empty-state">Waiting for movement trends...</div>
+                    </div>
+                </div>
+
+                <div class="ml-section">
+                    <h3>🗳️ K-Means Danger Hotspots</h3>
+                    <div id="ml-hotspots-container" class="insight-list">
+                        <div class="empty-state">Analyzing alert clusters...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Map -->
+        <div class="main-content">
+            <!-- AI Situation Ticker -->
+            <div class="ai-ticker-bar" id="ai-ticker-bar">
+                <i class="fas fa-microchip pulse"></i>
+                <span id="ai-ticker-text">Smart Forest AI systems online. Monitoring MPLS regions...</span>
+            </div>
+
+            <div class="map-overlay">
+                <div class="floating-brand">
+                    <span class="brand-text">SMART FOREST</span>
+                    <span class="brand-sub">AI CONTROL CENTER</span>
+                </div>
+            </div>
+            <div id="map"></div>
+            <!-- Radar Scanner Overlay -->
+            <div class="radar-scanner-container">
+                <div class="radar-scanner"></div>
+            </div>
+            
+            <!-- Smart Route & SOS Buttons overlaying the map -->
+            <div class="map-floating-controls" style="position: absolute; bottom: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 15px;">
+                <button class="floating-sos pulse" id="btn-floating-sos" onclick="triggerFloatingSOS()" style="background: #ff0000; color: white; border: none; border-radius: 50px; padding: 15px 25px; font-weight: bold; font-family: 'Outfit'; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 0, 0, 0.4); display: flex; align-items: center; gap: 10px; font-size: 1.1em;">
+                    <i class="fas fa-tower-broadcast"></i> EMERGENCY SOS
+                </button>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- SOS Overlay -->
+    <div class="sos-overlay" id="sos-overlay">
+        <div class="sos-inner">
+            <div class="sos-icon"><i class="fas fa-triangle-exclamation"></i></div>
+            <div class="sos-title">SOS EMERGENCY</div>
+            <div class="sos-sub" id="sos-sub-text">Tourist requires immediate assistance</div>
+            <button onclick="document.getElementById('sos-overlay').classList.remove('show')">ACKNOWLEDGE</button>
+        </div>
+    </div>
+
+    <!-- Hidden media capture elements -->
+    <video id="hidden-video" style="display:none;" autoplay muted></video>
+    <canvas id="hidden-canvas" style="display:none;"></canvas>
+
+    <!-- Audio alert -->
+    <audio id="alert-sound" preload="auto">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869.wav" type="audio/wav">
+    </audio>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=21"></script>
+</body>
+</html>

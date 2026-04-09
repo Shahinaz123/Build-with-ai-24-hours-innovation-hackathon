@@ -1,0 +1,16 @@
+{
+    "name": "Smart Forest Monitoring",
+    "short_name": "Smart Forest",
+    "description": "Geofencing tracker for forest safaris.",
+    "start_url": "/register",
+    "display": "standalone",
+    "background_color": "#1a1a2e",
+    "theme_color": "#4CAF50",
+    "icons": [
+        {
+            "src": "https://cdn-icons-png.flaticon.com/512/285/285392.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
